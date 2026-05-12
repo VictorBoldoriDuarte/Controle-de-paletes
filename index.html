@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Controle de Paletes 2.0</title>
+
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* =========================================
+       AJUSTES DE RESPONSIVIDADE (MOBILE E TABLET)
+       ========================================= */
+    @media (max-width: 768px) {
+      /* 1. Barra Superior - Simplificada */
+      .topbar { padding: 8px 12px !important; gap: 8px !important; }
+      .brand-text h1 { font-size: 16px !important; }
+      .brand-text p, .topbar-welcome-wrap, .user-meta { display: none !important; }
+      .topbar-icon-btn { width: 34px !important; height: 34px !important; font-size: 16px !important; }
+      .topbar-logout-btn { padding: 6px 12px !important; font-size: 12px !important; }
+
+      /* 2. Dashboard - Elementos em Coluna Única */
+      .pro-dashboard { display: flex !important; flex-direction: column !important; gap: 16px !important; }
+      .col-span-8, .col-span-4, .col-span-6 { width: 100% !important; }
+      
+      /* Caixas de Saldo na Home (Lado a Lado e Responsivas) */
+      .dash-stock-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+      .dash-stock-item { padding: 10px 4px !important; justify-content: center !important; align-items: center !important; }
+      .stock-info { align-items: center !important; width: 100% !important; }
+      .stock-name { font-size: 13px !important; text-align: center !important; width: 100% !important; }
+      .stock-desc { display: none !important; } /* Oculta a descrição secundária no celular para não quebrar */
+      .stock-amount { font-size: 22px !important; text-align: center !important; margin-top: 4px !important; width: 100% !important; }
+      
+      .dash-stats-list { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+
+      /* 3. Botões Grandes (Painéis) - Empilhados */
+      .pro-action-grid { grid-template-columns: 1fr !important; }
+
+      /* 4. Modais e Formulários - Expansão e Ajuste de Colunas */
+      .modal-shell { width: 95% !important; max-width: none !important; margin: 15px auto !important; max-height: 85vh !important; overflow-y: auto !important; }
+      .form-grid-2, .form-grid-3 { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+      .form-col-2 { grid-column: span 1 !important; }
+
+      /* 5. Telas Soltas */
+      .login-card { width: 90% !important; padding: 20px !important; }
+
+      /* 6. Tabelas - Liberação de Scroll Horizontal para não quebrar a tela */
+      .dash-table-wrap { width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+      .dash-table th, .dash-table td, .table th, .table td { white-space: nowrap !important; }
+
+      /* 7. Menu Inferior - Ajuste Fino para Telas Estreitas */
+      .magic-bottom-nav ul { padding: 0 2px !important; }
+      .magic-nav-item button { padding: 5px 2px !important; }
+      .magic-nav-item .label { font-size: 9px !important; }
+
+      /* 8. Detalhes de Relatórios Específicos */
+      .stat-card { min-width: 0 !important; padding: 10px 4px !important; display: flex !important; flex-direction: column !important; align-items: center !important; }
+      .stat-card .stat-label { font-size: 10px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-bottom: 4px !important; }
+      .stat-card .stat-value { font-size: 18px !important; }
+      #rel_graficos { display: flex !important; flex-direction: column !important; }
+      
+      /* Ajusta os botões do header dos Modais */
+      .modal-actions { display: flex; flex-direction: column; gap: 10px; }
+      .modal-actions .btn { width: 100% !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot">
+
+    <header class="topbar hidden" id="topbar">
+      <button class="brand" type="button" onclick="irParaHome()" aria-label="Ir para a página inicial">
+        <div class="brand-icon" aria-hidden="true">📦</div>
+        <div class="brand-text">
+          <h1>Controle de Paletes</h1>
+          <p>Gestão logística inteligente</p>
+        </div>
+      </button>
+
+      <div class="topbar-center">
+        <div class="topbar-welcome-wrap">
+          <div class="topbar-welcome-label">Painel do usuário</div>
+          <div class="topbar-welcome">
+            <span id="topbarWelcomeText">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-user">
+        <button class="topbar-icon-btn theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" title="Alternar tema" aria-label="Alternar tema">
+          🌙
+        </button>
+
+        <button class="topbar-icon-btn notification-bell hidden" id="btnNovidades" type="button" onclick="abrirCentralNovidades()" title="Novidades" aria-label="Abrir novidades">
+          🔔
+          <span class="notification-badge hidden" id="notificationBadge">0</span>
+        </button>
+
+        <button class="user-badge user-badge-click" type="button" onclick="abrirModalSettings()" aria-label="Abrir opções do usuário">
+          <div class="user-avatar" aria-hidden="true">👤</div>
+          <div class="user-meta">
+            <div class="user-name" id="headerUserName">-</div>
+            <div class="user-role" id="headerUserRole">-</div>
+          </div>
+        </button>
+
+        <button class="btn btn-light topbar-logout-btn" type="button" onclick="logout()">
+          Sair
+        </button>
+      </div>
+    </header>
+
+    <main class="page-shell" id="mainContent">
+      <section id="loginView" class="view view-center" aria-labelledby="loginTitulo">
+        <div class="login-card">
+          <div class="login-logo-wrap">
+            <div class="login-logo-emoji" aria-hidden="true">📦</div>
+          </div>
+
+          <h2 id="loginTitulo">Bem-vindo</h2>
+          <p class="login-subtitle">
+            Acesse o sistema para controlar entradas, saídas, transferências, inventário e relatórios de paletes.
+          </p>
+
+          <div class="form-group">
+            <label for="login_usuario">Usuário</label>
+            <input id="login_usuario" type="text" placeholder="Digite seu usuário" autocomplete="username" autocapitalize="off" spellcheck="false">
+          </div>
+
+          <div class="form-group">
+            <label for="login_senha">Senha</label>
+            <div class="password-wrap">
+              <input id="login_senha" type="password" placeholder="Digite sua senha" autocomplete="current-password">
+              <button type="button" class="password-toggle" onclick="toggleSenha('login_senha', this)" aria-label="Mostrar ou ocultar senha" title="Mostrar ou ocultar senha">
+                👁️
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-block" id="btnLogin" type="button" onclick="login()">
+            Entrar
+          </button>
+
+          <div id="msg_login" class="msg-box" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="homeView" class="view hidden app-view" aria-label="Página inicial">
+        <div class="home-panels-viewport" id="homePanelsViewport">
+          <div class="home-panels-track" id="homePanelsTrack">
+
+            <div class="home-slide">
+              <div class="grupo-home-painel" id="painel_home">
+                <!-- HERO DASHBOARD HEADER -->
+                <div class="dash-header">
+                  <div>
+                    <h2 class="dash-title">Visão Geral</h2>
+                    <p class="dash-subtitle">Acompanhamento operacional em tempo real</p>
+                  </div>
+                  <div class="dash-date" id="dashCurrentDate">Carregando...</div>
+                </div>
+
+                <div class="pro-dashboard">
+                  <!-- ESTOQUE (Span 8) -->
+                  <div class="dash-card col-span-8">
+                    <div class="dash-card-header">
+                      <div class="dash-card-title"><span class="icon">📦</span> Estoque Físico Atual</div>
+                    </div>
+                    <div class="dash-stock-grid">
+                      <div class="dash-stock-item pbr-style">
+                        <div class="stock-info">
+                          <span class="stock-name">PBR</span>
+                          <span class="stock-desc">Padrão Brasileiro</span>
+                        </div>
+                        <div class="stock-amount" id="estoquePBR">0</div>
+                      </div>
+                      <div class="dash-stock-item chep-style">
+                        <div class="stock-info">
+                          <span class="stock-name">CHEP</span>
+                          <span class="stock-desc">Padrão Azul</span>
+                        </div>
+                        <div class="stock-amount" id="estoqueCHEP">0</div>
+                      </div>
+                      <div class="dash-stock-item chapatex-style">
+                        <div class="stock-info">
+                          <span class="stock-name">CHAPATEX</span>
+                          <span class="stock-desc">Chapa de Madeira</span>
+                        </div>
+                        <div class="stock-amount" id="estoqueCHAPATEX">0</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- RESUMO DO DIA (Span 4) -->
+                  <div class="dash-card col-span-4">
+                    <div class="dash-card-header">
+                      <div class="dash-card-title"><span class="icon">📊</span> Fluxo do Dia</div>
+                    </div>
+                    <div class="dash-stats-list">
+                      <div class="dash-stat-row">
+                        <div class="stat-icon in">📥</div>
+                        <div class="stat-details">
+                          <div class="stat-label">Entradas Recebidas</div>
+                          <div class="stat-val" id="resumoEntradasHoje">0</div>
+                        </div>
+                      </div>
+                      <div class="dash-stat-row">
+                        <div class="stat-icon out">📤</div>
+                        <div class="stat-details">
+                          <div class="stat-label">Saídas Realizadas</div>
+                          <div class="stat-val" id="resumoSaidasHoje">0</div>
+                        </div>
+                      </div>
+                      <div class="dash-stat-row">
+                        <div class="stat-icon trans">🔄</div>
+                        <div class="stat-details">
+                          <div class="stat-label">Transferências</div>
+                          <div class="stat-val" id="resumoTransferenciasHoje">0</div>
+                        </div>
+                      </div>
+                      <div class="dash-stat-row">
+                        <div class="stat-icon pending">⏳</div>
+                        <div class="stat-details">
+                          <div class="stat-label">Paletes Pendentes</div>
+                          <div class="stat-val" id="resumoPendentesHoje">0</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- HISTORICO ENTREGAS (Span 6) -->
+                  <div class="dash-card col-span-6">
+                    <div class="dash-card-header">
+                      <div class="dash-card-title"><span class="icon">🚚</span> Últimas Entregas</div>
+                    </div>
+                    <div class="dash-table-wrap">
+                      <table class="dash-table">
+                        <thead><tr><th>Hora</th><th>Movimento</th><th>Motorista</th><th>Ordem</th><th>Qtd Paletes</th></tr></thead>
+                        <tbody id="histEntrega"></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- HISTORICO TRANSFERENCIAS (Span 6) -->
+                  <div class="dash-card col-span-6">
+                    <div class="dash-card-header">
+                      <div class="dash-card-title"><span class="icon">🏢</span> Últimas Transferências</div>
+                    </div>
+                    <div class="dash-table-wrap">
+                      <table class="dash-table">
+                        <thead><tr><th>Hora</th><th>Movimento</th><th>Filial</th><th>Nota</th><th>Qtd Paletes</th></tr></thead>
+                        <tbody id="histTransferencia"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-slide">
+              <div class="grupo-home-painel" id="painel_movimentacoes">
+                <div class="dash-header">
+                  <div>
+                    <h2 class="dash-title">Movimentações</h2>
+                    <p class="dash-subtitle">Operações do dia a dia</p>
+                  </div>
+                </div>
+                <div class="pro-action-grid">
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalTransferenciaSaida()" data-modulo="TRANSFERENCIA_SAIDA">
+                    <div class="pro-action-icon trans">📤</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Transferência - Saída</h4>
+                      <p class="pro-action-desc">Registrar saída de paletes para filiais.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalTransferenciaEntrada()" data-modulo="TRANSFERENCIA_ENTRADA">
+                    <div class="pro-action-icon trans">📥</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Transferência - Entrada</h4>
+                      <p class="pro-action-desc">Registrar entrada de paletes de filiais.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalEntregaSaida()" data-modulo="ENTREGA_SAIDA">
+                    <div class="pro-action-icon delivery">📦</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Entrega - Saída</h4>
+                      <p class="pro-action-desc">Registrar saída para entrega e gerar termo.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalEntregaEntrada()" data-modulo="ENTREGA_ENTRADA">
+                    <div class="pro-action-icon delivery">🔙</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Entrega - Entrada</h4>
+                      <p class="pro-action-desc">Registrar retorno de paletes de entregas.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalIndustriaSaida()" data-modulo="INDUSTRIA_SAIDA">
+                    <div class="pro-action-icon industry">🏭</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Indústria - Saída</h4>
+                      <p class="pro-action-desc">Registrar envio de paletes para indústrias.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalIndustriaEntrada()" data-modulo="INDUSTRIA_ENTRADA">
+                    <div class="pro-action-icon industry">🏢</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Indústria - Entrada</h4>
+                      <p class="pro-action-desc">Registrar retorno de paletes da indústria.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-slide">
+              <div class="grupo-home-painel" id="painel_cadastros">
+                <div class="dash-header">
+                  <div>
+                    <h2 class="dash-title">Cadastros</h2>
+                    <p class="dash-subtitle">Base operacional</p>
+                  </div>
+                </div>
+                <div class="pro-action-grid">
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalMotorista()" data-modulo="CAD_MOTORISTA">
+                    <div class="pro-action-icon cad">🚚</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Motoristas</h4>
+                      <p class="pro-action-desc">Cadastrar e gerenciar frota e terceiros.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalIndustria()" data-modulo="CAD_INDUSTRIA">
+                    <div class="pro-action-icon cad">🏭</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Indústrias</h4>
+                      <p class="pro-action-desc">Cadastrar indústrias para envios e retornos.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalUsuario()" data-modulo="CAD_USUARIO">
+                    <div class="pro-action-icon cad">👤</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Usuários</h4>
+                      <p class="pro-action-desc">Cadastrar operadores e administradores.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalFiscal()" data-modulo="CAD_FISCAL">
+                    <div class="pro-action-icon cad">👔</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Fiscais</h4>
+                      <p class="pro-action-desc">Cadastrar fiscais para gerar Vales Palete.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-slide">
+              <div class="grupo-home-painel" id="painel_controle">
+                <div class="dash-header">
+                  <div>
+                    <h2 class="dash-title">Controle e Gestão</h2>
+                    <p class="dash-subtitle">Acompanhamento e administração</p>
+                  </div>
+                </div>
+                <div class="pro-action-grid">
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalInventario()" data-modulo="INVENTARIO">
+                    <div class="pro-action-icon ctrl">⚖️</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Inventário</h4>
+                      <p class="pro-action-desc">Ajuste direto do saldo de paletes.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalValesPalete()" data-modulo="VALE_PALETE">
+                    <div class="pro-action-icon ctrl">🎫</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Vales Palete</h4>
+                      <p class="pro-action-desc">Gerar lote de vales rastreáveis em PDF.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalBuscarTermo()" data-modulo="REIMPRESSAO_TERMO">
+                    <div class="pro-action-icon ctrl">🔍</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Buscar Lançamento</h4>
+                      <p class="pro-action-desc">Buscar entrega para reimpressão ou edição.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalAcessos()" data-modulo="PAINEL_ACESSOS">
+                    <div class="pro-action-icon ctrl">🔐</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Painel de Acessos</h4>
+                      <p class="pro-action-desc">Permissões e bloqueios de usuários.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalGestaoPrecos()" data-modulo="ADMIN_ONLY">
+                    <div class="pro-action-icon ctrl">💲</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Valores dos Paletes</h4>
+                      <p class="pro-action-desc">Alterar os preços base do PBR, CHEP e CHAPATEX.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-slide">
+              <div class="grupo-home-painel" id="painel_gerencial">
+                <div class="dash-header">
+                  <div>
+                    <h2 class="dash-title">Painel Gerencial</h2>
+                    <p class="dash-subtitle">Indicadores e relatórios consolidados</p>
+                  </div>
+                </div>
+                <div class="pro-action-grid">
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalRelatorioGeral()" data-modulo="RELATORIO">
+                    <div class="pro-action-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.2);">📊</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Extrato de Movimentações</h4>
+                      <p class="pro-action-desc">Consulta avançada de entradas e saídas.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalEntregasPendentes()" data-modulo="RELATORIO">
+                    <div class="pro-action-icon" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.2);">⏳</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Entregas Pendentes</h4>
+                      <p class="pro-action-desc">Paletes que saíram e não retornaram.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalSaldosFiliais()" data-modulo="RELATORIO">
+                    <div class="pro-action-icon" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5; border: 1px solid rgba(99, 102, 241, 0.2);">🏢</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Saldos por Filial</h4>
+                      <p class="pro-action-desc">Acompanhamento de transferências pendentes.</p>
+                    </div>
+                  </div>
+                  <div class="pro-action-card" tabindex="0" onclick="abrirModalSaldosIndustrias()" data-modulo="RELATORIO">
+                    <div class="pro-action-icon" style="background: rgba(20, 184, 166, 0.12); color: #0d9488; border: 1px solid rgba(20, 184, 166, 0.2);">🏭</div>
+                    <div class="pro-action-content">
+                      <h4 class="pro-action-title">Saldos nas Indústrias</h4>
+                      <p class="pro-action-desc">Acompanhamento de trocas com fornecedores.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="magic-bottom-nav" aria-label="Navegação rápida">
+          <ul>
+            <li class="magic-nav-item active" data-nav="home">
+              <button type="button" onclick="abrirGrupoHome('home'); setMagicNav('home')">
+                <span class="icon">🏠</span>
+                <span class="label">Home</span>
+              </button>
+            </li>
+            <li class="magic-nav-item" data-nav="movimentacoes">
+              <button type="button" onclick="abrirGrupoHome('movimentacoes'); setMagicNav('movimentacoes')">
+                <span class="icon">🚚</span>
+                <span class="label">Mov.</span>
+              </button>
+            </li>
+            <li class="magic-nav-item" data-nav="cadastros">
+              <button type="button" onclick="abrirGrupoHome('cadastros'); setMagicNav('cadastros')">
+                <span class="icon">🧍</span>
+                <span class="label">Cadastro</span>
+              </button>
+            </li>
+            <li class="magic-nav-item" data-nav="controle">
+              <button type="button" onclick="abrirGrupoHome('controle'); setMagicNav('controle')">
+                <span class="icon">🛡️</span>
+                <span class="label">Controle</span>
+              </button>
+            </li>
+            <li class="magic-nav-item" data-nav="gerencial">
+              <button type="button" onclick="abrirGrupoHome('gerencial'); setMagicNav('gerencial')">
+                <span class="icon">📈</span>
+                <span class="label">Gerência</span>
+              </button>
+            </li>
+          </ul>
+          <div class="magic-indicator"></div>
+        </nav>
+      </section>
+
+    </main>
+
+    <div id="modalRoot">
+      <!-- MODAL CADASTRO MOTORISTA -->
+      <div class="modal-overlay hidden" id="modalMotorista">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Base de Dados</div>
+              <h2 class="modal-title">Cadastro de Motorista</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalMotorista')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formMotorista">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Nome Completo</label>
+                  <input type="text" id="mot_nome" placeholder="Ex: João da Silva" required>
+                </div>
+                <div class="form-group"><label>CPF</label><input type="text" id="mot_cpf" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>Transportadora</label><input type="text" id="mot_transp" placeholder="Nome da empresa" required></div>
+                <div class="form-group">
+                  <label>Tipo de Veículo</label>
+                  <select id="mot_tipo" required>
+                    <option value="">Selecione...</option>
+                    <option value="TRUCK">Truck</option>
+                    <option value="CARRETA">Carreta</option>
+                    <option value="TOCO">Toco</option>
+                    <option value="VUC">VUC</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>Placa (Cavalo)</label><input type="text" id="mot_placa" placeholder="ABC1234" required></div>
+                <div class="form-group"><label>Placa (Reboque)</label><input type="text" id="mot_reboque" placeholder="Apenas se Carreta"></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalMotorista')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarMotorista()">Salvar Motorista</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL CADASTRO INDUSTRIA -->
+      <div class="modal-overlay hidden" id="modalIndustria">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Base de Dados</div>
+              <h2 class="modal-title">Cadastro de Indústria</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalIndustria')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formIndustria">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Nome da Indústria</label>
+                  <input type="text" id="ind_nome" placeholder="Ex: Ambev" required>
+                </div>
+                <div class="form-group"><label>CNPJ</label><input type="text" id="ind_cnpj" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>Cidade</label><input type="text" id="ind_cidade" placeholder="Nome da cidade" required></div>
+                <div class="form-group"><label>Estado (UF)</label><input type="text" id="ind_estado" placeholder="Ex: SP" maxlength="2" required></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalIndustria')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarIndustria()">Salvar Indústria</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL TRANSFERENCIA SAIDA -->
+      <div class="modal-overlay hidden" id="modalTransfSaida">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Lançamento Operacional</div>
+              <h2 class="modal-title">Transferência - Saída</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalTransfSaida')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formTransfSaida">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Motorista</label>
+                  <select id="ts_motorista" required><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group"><label>Filial Destino</label><input type="text" id="ts_filial" placeholder="Ex: Filial 02" required></div>
+                <div class="form-group"><label>Nota Fiscal</label><input type="text" id="ts_nota" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>Qtd PBR</label><input type="number" id="ts_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHEP</label><input type="number" id="ts_chep" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHAPATEX</label><input type="number" id="ts_chapatex" value="0" min="0"></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalTransfSaida')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarTransferenciaSaida()">Salvar e Descontar Estoque</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL TRANSFERENCIA ENTRADA -->
+      <div class="modal-overlay hidden" id="modalTransfEntrada">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Lançamento Operacional</div>
+              <h2 class="modal-title">Transferência - Entrada</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalTransfEntrada')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formTransfEntrada">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Motorista</label>
+                  <select id="te_motorista" required><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group"><label>Filial Origem</label><input type="text" id="te_filial" placeholder="Ex: Filial 02" required></div>
+                <div class="form-group"><label>Nota Fiscal</label><input type="text" id="te_nota" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>Qtd PBR</label><input type="number" id="te_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHEP</label><input type="number" id="te_chep" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHAPATEX</label><input type="number" id="te_chapatex" value="0" min="0"></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalTransfEntrada')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarTransferenciaEntrada()">Salvar e Adicionar ao Estoque</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL ENTREGA SAIDA -->
+      <div class="modal-overlay hidden" id="modalEntregaSaida">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Lançamento Operacional</div>
+              <h2 class="modal-title">Entrega - Saída</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalEntregaSaida')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formEntregaSaida">
+              <div class="form-grid-2">
+                <div class="form-group"><label>Motorista</label><select id="es_motorista" required><option value="">Selecione...</option></select></div>
+                <div class="form-group"><label>Ordem de Carga</label><input type="text" id="es_ordem" placeholder="Número da ordem" required></div>
+                <div class="form-group"><label>Qtd PBR</label><input type="number" id="es_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHEP</label><input type="number" id="es_chep" value="0" min="0"></div>
+                <div class="form-group form-col-2"><label>Qtd CHAPATEX</label><input type="number" id="es_chapatex" value="0" min="0"></div>
+                <div class="form-group form-col-2">
+                  <label>Observações (Opcional)</label>
+                  <textarea id="es_obs" rows="3" placeholder="Ex: Paletes com avaria, etc."></textarea>
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalEntregaSaida')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarEntregaSaida()">Salvar e Gerar Termo PDF</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL ENTREGA ENTRADA -->
+      <div class="modal-overlay hidden" id="modalEntregaEntrada">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Lançamento Operacional</div>
+              <h2 class="modal-title">Entrega - Entrada</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalEntregaEntrada')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formEntregaEntrada">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Motorista</label>
+                  <select id="ee_motorista" required><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group"><label>Ordem de Carga</label><input type="text" id="ee_ordem" placeholder="Número da ordem devolvida" required></div>
+                <div class="form-group"><label>Qtd PBR</label><input type="number" id="ee_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHEP</label><input type="number" id="ee_chep" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHAPATEX</label><input type="number" id="ee_chapatex" value="0" min="0"></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalEntregaEntrada')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarEntregaEntrada()">Registrar Devolução</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL INDUSTRIA SAIDA -->
+      <div class="modal-overlay hidden" id="modalIndustriaSaida">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Lançamento Operacional</div>
+              <h2 class="modal-title">Indústria - Saída</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalIndustriaSaida')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formIndustriaSaida">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Indústria Destino</label>
+                  <select id="is_industria" required><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group"><label>Nota Fiscal</label><input type="text" id="is_nota" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>Qtd PBR</label><input type="number" id="is_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHEP</label><input type="number" id="is_chep" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHAPATEX</label><input type="number" id="is_chapatex" value="0" min="0"></div>
+                <div class="form-group form-col-2">
+                  <label>Observações (Opcional)</label>
+                  <textarea id="is_obs" rows="2"></textarea>
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalIndustriaSaida')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarIndustriaSaida()">Salvar e Descontar Estoque</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL INDUSTRIA ENTRADA -->
+      <div class="modal-overlay hidden" id="modalIndustriaEntrada">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Lançamento Operacional</div>
+              <h2 class="modal-title">Indústria - Entrada</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalIndustriaEntrada')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formIndustriaEntrada">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Indústria Origem</label>
+                  <select id="ie_industria" required><option value="">Selecione...</option></select>
+                </div>
+                <div class="form-group"><label>Nota Fiscal</label><input type="text" id="ie_nota" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>Qtd PBR</label><input type="number" id="ie_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHEP</label><input type="number" id="ie_chep" value="0" min="0"></div>
+                <div class="form-group"><label>Qtd CHAPATEX</label><input type="number" id="ie_chapatex" value="0" min="0"></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalIndustriaEntrada')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarIndustriaEntrada()">Registrar Retorno</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL CADASTRO USUARIO -->
+      <div class="modal-overlay hidden" id="modalUsuario">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Base de Dados</div>
+              <h2 class="modal-title">Cadastro de Usuário</h2>
+            </div>
+            <button class="modal-close" onclick="fecharModal('modalUsuario')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formUsuario">
+              <div class="form-grid-2">
+                <div class="form-group form-col-2">
+                  <label>Nome do Usuário</label>
+                  <input type="text" id="usr_nome" placeholder="Ex: ADMIN" required>
+                </div>
+                <div class="form-group"><label>Senha de Acesso</label><input type="password" id="usr_senha" placeholder="Senha" required></div>
+                <div class="form-group">
+                  <label>Cargo / Perfil</label>
+                  <select id="usr_cargo" required>
+                    <option value="">Selecione...</option>
+                  </select>
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalUsuario')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarUsuario()">Cadastrar Usuário</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL CADASTRO FISCAL -->
+      <div class="modal-overlay hidden" id="modalFiscal">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Base de Dados</div><h2 class="modal-title">Cadastro de Fiscal</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalFiscal')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formFiscal">
+              <div class="form-group"><label>Nome do Fiscal</label><input type="text" id="fsc_nome" placeholder="Nome Completo" required></div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalFiscal')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarFiscal()">Cadastrar Fiscal</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL INVENTARIO -->
+      <div class="modal-overlay hidden" id="modalInventario">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Controle e Gestão</div><h2 class="modal-title">Ajuste de Inventário</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalInventario')">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="helper-note" style="margin-bottom: 16px;">
+              <strong>Atenção:</strong> Os valores preenchidos abaixo irão SOBRESCREVER o saldo atual do sistema.
+            </div>
+            <form id="formInventario">
+              <div class="form-grid-2">
+                <div class="form-group"><label>Novo Saldo PBR</label><input type="number" id="inv_pbr" value="0" min="0"></div>
+                <div class="form-group"><label>Novo Saldo CHEP</label><input type="number" id="inv_chep" value="0" min="0"></div>
+                <div class="form-group"><label>Novo Saldo CHAPATEX</label><input type="number" id="inv_chapatex" value="0" min="0"></div>
+                <div class="form-group">
+                  <label>Motivo do Ajuste</label>
+                  <input type="text" id="inv_motivo" placeholder="Ex: Contagem física do pátio" required>
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalInventario')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarInventario()">Aplicar Novo Saldo</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL VALES PALETE -->
+      <div class="modal-overlay hidden" id="modalValesPalete">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Controle e Gestão</div><h2 class="modal-title">Gerar Vales Palete</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalValesPalete')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formValesPalete">
+              <div class="form-grid-2">
+                <div class="form-group"><label>Fiscal Responsável</label><select id="vp_fiscal" required><option value="">Selecione...</option></select></div>
+                <div class="form-group"><label>Quantidade de Vales</label>
+                  <select id="vp_quantidade" required>
+                    <option value="4">4 Vales (1 Página)</option>
+                    <option value="8">8 Vales (2 Páginas)</option>
+                    <option value="12">12 Vales (3 Páginas)</option>
+                    <option value="16">16 Vales (4 Páginas)</option>
+                    <option value="20">20 Vales (5 Páginas)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalValesPalete')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="gerarValesPalete()">Gerar e Baixar PDF</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL BUSCAR E EDITAR TERMO -->
+      <div class="modal-overlay hidden" id="modalBuscarTermo">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Controle e Gestão</div><h2 class="modal-title">Buscar Lançamento</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalBuscarTermo')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formBuscarTermo" onsubmit="event.preventDefault(); buscarTermo();">
+              <div class="form-grid-3" style="gap: 12px;">
+                <div class="form-group">
+                  <label>Ordem de Carga</label>
+                  <input type="text" id="bus_ordem" placeholder="Opcional">
+                </div>
+                <div class="form-group">
+                  <label>Data Específica</label>
+                  <input type="date" id="bus_data">
+                </div>
+                <div class="form-group">
+                  <label>Últimos Registros</label>
+                  <select id="bus_limite">
+                    <option value="5">5 registros</option>
+                    <option value="10" selected>10 registros</option>
+                    <option value="20">20 registros</option>
+                    <option value="30">30 registros</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Pesquisar Lançamentos</button>
+            </form>
+            <div id="bus_lista_resultado" class="hidden" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <h4 style="margin-top: 0; margin-bottom: 12px;">Resultados da Busca</h4>
+              <div style="max-height: 250px; overflow-y: auto; overflow-x: auto;">
+                <table class="table" style="width: 100%; font-size: 13px;"><thead><tr><th>Data/Hora</th><th>Ordem</th><th>Motorista</th><th>Ação</th></tr></thead><tbody id="bus_lista_tbody"></tbody></table>
+              </div>
+            </div>
+            <div id="bus_resultado" class="hidden" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <div style="display:flex; justify-content: space-between; align-items:center; margin-bottom: 15px;"><h4 style="margin:0;">Editando Ordem: <span id="bus_edit_ordem_label" style="color: var(--primary-color);"></span></h4><button class="btn btn-light" type="button" onclick="voltarParaListaBusca()" style="padding: 4px 10px; font-size: 12px;">Voltar à Lista</button></div>
+              <form id="formEditarTermo">
+                <input type="hidden" id="bus_edit_ordem_hidden">
+                <div class="form-grid-2">
+                  <div class="form-group form-col-2"><label>Motorista</label><select id="bus_motorista" required></select></div>
+                  <div class="form-group"><label>Qtd PBR</label><input type="number" id="bus_pbr" min="0" required></div>
+                  <div class="form-group"><label>Qtd CHEP</label><input type="number" id="bus_chep" min="0" required></div>
+                  <div class="form-group"><label>Qtd CHAPATEX</label><input type="number" id="bus_chapatex" min="0" required></div>
+                  <div class="form-group form-col-2 hidden" id="bus_motivo_container">
+                    <label>Motivo da Edição <span style="color: var(--danger-color);">*</span></label>
+                    <input type="text" id="bus_motivo" placeholder="Ex: Correção de motorista ou quantidade...">
+                  </div>
+                </div>
+                <div class="modal-actions" style="margin-top: 20px;">
+                  <button type="button" class="btn btn-light" onclick="reimprimirTermoEncontrado()">Apenas Reimprimir</button>
+                  <button type="button" class="btn btn-primary" id="btn_habilitar_edicao" onclick="habilitarEdicaoTermo()">Habilitar Edição</button>
+                  <button type="button" class="btn btn-primary hidden" id="btn_salvar_edicao" onclick="salvarEdicaoTermo()">Salvar Edição e Alterar Estoque</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL PAINEL DE ACESSOS -->
+      <div class="modal-overlay hidden" id="modalAcessos">
+        <div class="modal-shell modal-lg">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Segurança</div><h2 class="modal-title">Painel de Acessos</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalAcessos')">×</button>
+          </div>
+          <div class="modal-body">
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; gap: 10px; flex-wrap: wrap;">
+            <div class="form-group" style="margin-bottom: 0; flex: 1;">
+              <label>O que deseja configurar?</label>
+              <select id="acc_tipo_config" onchange="mudarTipoConfigAcesso()">
+                <option value="USUARIO">Permissões Específicas por Usuário</option>
+                <option value="CARGO">Pre-sets (Permissões Padrão por Cargo)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-light" onclick="abrirModalLogsAcesso()" style="padding: 10px 14px; font-size: 13px;">🔍 Ver Logs de IP</button>
+          </div>
+            
+            <div id="acc_config_usuario">
+              <div class="form-group">
+                <label>Selecione o Usuário</label>
+                <select id="acc_usuario" onchange="carregarPermissoesUsuario()"><option value="">Selecione...</option></select>
+              </div>
+            </div>
+
+            <div id="acc_config_cargo" class="hidden">
+              <div class="form-group" style="display: flex; gap: 10px; align-items: flex-end;">
+                <div style="flex: 1;">
+                  <label>Selecione o Cargo</label>
+                  <select id="acc_cargo" onchange="carregarPermissoesCargo()"><option value="">Selecione...</option></select>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="adicionarNovoCargo()" style="padding: 10px; height: 38px;">+ Novo Cargo</button>
+              </div>
+            </div>
+
+            <div id="acc_painel_permissoes" class="hidden">
+              <div class="form-group" id="acc_status_conta_container" style="margin-top: 16px;">
+                <label>Status da Conta</label>
+                <div class="permission-card" style="background: #fee2e2; border-color: #f87171;">
+                  <div class="permission-name" style="color: #991b1b;">Bloquear Acesso do Usuário (Impedir Login)</div>
+                  <label class="switch">
+                    <input type="checkbox" id="acc_bloqueado">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <h4 style="margin: 24px 0 12px; color: var(--text-strong);">Módulos Permitidos</h4>
+              <div class="permissions-grid" id="acc_grid_modulos"></div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalAcessos')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarAcessos()">Salvar Permissões</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <!-- MODAL LOGS DE ACESSO -->
+    <div class="modal-overlay hidden" id="modalLogsAcesso" style="z-index: 2500;">
+      <div class="modal-shell modal-lg">
+        <div class="modal-header">
+          <div><div class="modal-kicker">Segurança</div><h2 class="modal-title">Monitoramento de IPs</h2></div>
+          <button class="modal-close" onclick="fecharModal('modalLogsAcesso')">×</button>
+        </div>
+        <div class="modal-body">
+          <div style="max-height: 450px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px;">
+            <table class="dash-table" style="width: 100%; border-spacing: 0;">
+              <thead>
+                <tr><th>Data / Hora</th><th>Usuário</th><th>Endereço IP</th><th>Status</th><th>Detalhe</th></tr>
+              </thead>
+              <tbody id="logs_acesso_tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+      <!-- MODAL GESTÃO DE PREÇOS -->
+      <div class="modal-overlay hidden" id="modalGestaoPrecos">
+        <div class="modal-shell modal-lg" style="max-width: 400px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Controle e Gestão</div><h2 class="modal-title">Valores dos Paletes</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalGestaoPrecos')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formGestaoPrecos">
+              <div class="form-group">
+                <label>Preço PBR (R$)</label>
+                <input type="number" id="cfg_pbr" step="0.01" min="0" required>
+              </div>
+              <div class="form-group">
+                <label>Preço CHEP (R$)</label>
+                <input type="number" id="cfg_chep" step="0.01" min="0" required>
+              </div>
+              <div class="form-group">
+                <label>Preço CHAPATEX (R$)</label>
+                <input type="number" id="cfg_chapatex" step="0.01" min="0" required>
+              </div>
+              <div class="modal-actions" style="margin-top: 20px;">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalGestaoPrecos')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarGestaoPrecos()">Salvar Valores</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL RELATORIO GERAL (EXTRATO) -->
+      <div class="modal-overlay hidden" id="modalRelatorioGeral">
+        <div class="modal-shell modal-lg" style="max-width: 950px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Painel Gerencial</div><h2 class="modal-title">Extrato de Movimentações</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalRelatorioGeral')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formRelatorioGeral" onsubmit="event.preventDefault(); gerarRelatorioGeral();">
+              <div class="form-grid-2" style="margin-bottom: 15px;">
+                <div class="form-group"><label>Data Inicial</label><input type="date" id="rel_data_ini" required></div>
+                <div class="form-group"><label>Data Final</label><input type="date" id="rel_data_fim" required></div>
+                <div class="form-group">
+                  <label>Tipo de Operação</label>
+                  <select id="rel_tipo"><option value="TODOS">Todos</option><option value="ENTREGA">Entrega</option><option value="TRANSFERENCIA">Transferência</option><option value="INDUSTRIA">Indústria</option></select>
+                </div>
+                <div class="form-group">
+                  <label>Movimento</label>
+                  <select id="rel_movimento"><option value="TODOS">Todos</option><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select>
+                </div>
+                <div class="form-group"><label>Responsável (Opcional)</label><input type="text" id="rel_responsavel" placeholder="Busca: Motorista, Filial ou Indústria"></div>
+                <div class="form-group"><label>Referência (Opcional)</label><input type="text" id="rel_referencia" placeholder="Busca: Ordem ou Nota Fiscal"></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Gerar Extrato</button>
+            </form>
+
+            <div id="rel_resultado" class="hidden" style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <div style="display: flex; gap: 12px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px;">
+                <div class="stat-card" style="flex: 1; padding: 12px; min-width: 120px; min-height: auto;"><div class="stat-label">Registros</div><div class="stat-value" id="rel_res_registros" style="font-size: 20px;">0</div></div>
+                <div class="stat-card" style="flex: 1; padding: 12px; min-width: 120px; min-height: auto; border-color: rgba(245, 158, 11, 0.2);"><div class="stat-label">Total PBR</div><div class="stat-value" id="rel_res_pbr" style="font-size: 20px; color: #d97706;">0</div></div>
+                <div class="stat-card" style="flex: 1; padding: 12px; min-width: 120px; min-height: auto; border-color: rgba(59, 130, 246, 0.2);"><div class="stat-label">Total CHEP</div><div class="stat-value" id="rel_res_chep" style="font-size: 20px; color: #2563eb;">0</div></div>
+                <div class="stat-card" style="flex: 1; padding: 12px; min-width: 120px; min-height: auto; border-color: rgba(16, 185, 129, 0.2);"><div class="stat-label">Total CHAP.</div><div class="stat-value" id="rel_res_chap" style="font-size: 20px; color: #059669;">0</div></div>
+              </div>
+
+              <div class="form-grid-2" style="margin-bottom: 20px; gap: 12px;" id="rel_graficos">
+                <div class="stat-card" style="padding: 16px; text-align: left; min-height: auto;">
+                  <div class="stat-label" style="margin-bottom: 12px; font-size: 11px;">PROPORÇÃO DE OPERAÇÕES</div>
+                  <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--border-soft-2);">
+                    <div id="bar_entradas" style="background: #10b981; width: 0%; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                    <div id="bar_saidas" style="background: #ef4444; width: 0%; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; font-weight: 800;">
+                    <span style="color: #10b981;"><span id="lbl_entradas">0</span>% ENTRADAS</span>
+                    <span style="color: #ef4444;"><span id="lbl_saidas">0</span>% SAÍDAS</span>
+                  </div>
+                </div>
+                <div class="stat-card" style="padding: 16px; text-align: left; min-height: auto;">
+                  <div class="stat-label" style="margin-bottom: 12px; font-size: 11px;">VOLUME POR TIPO DE PALETE</div>
+                  <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--border-soft-2);">
+                    <div id="bar_pbr" style="background: #f59e0b; width: 0%; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                    <div id="bar_chep" style="background: #3b82f6; width: 0%; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                    <div id="bar_chap" style="background: #10b981; width: 0%; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; font-weight: 800;">
+                    <span style="color: #f59e0b;"><span id="lbl_pbr">0</span>% PBR</span>
+                    <span style="color: #3b82f6;"><span id="lbl_chep">0</span>% CHEP</span>
+                    <span style="color: #10b981;"><span id="lbl_chap">0</span>% CPT</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="max-height: 350px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px;">
+                <table class="table" style="width: 100%; font-size: 12px;">
+                  <thead><tr><th>Data/Hora</th><th>Tipo</th><th>Movimento</th><th>Responsável</th><th>Referência</th><th>PBR</th><th>CHEP</th><th>CHAP</th></tr></thead>
+                  <tbody id="rel_tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL SALDOS POR FILIAL -->
+      <div class="modal-overlay hidden" id="modalSaldosFiliais">
+        <div class="modal-shell modal-lg" style="max-width: 900px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Painel Gerencial</div><h2 class="modal-title">Saldos por Filial</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalSaldosFiliais')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formSaldosFiliais" onsubmit="event.preventDefault(); gerarRelatorioSaldosFiliais();">
+              <div class="form-grid-2" style="margin-bottom: 15px;">
+                <div class="form-group"><label>Data Inicial (Opcional)</label><input type="date" id="saldos_data_ini"></div>
+                <div class="form-group"><label>Data Final (Opcional)</label><input type="date" id="saldos_data_fim"></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Calcular Saldos</button>
+            </form>
+
+            <div id="saldos_filiais_resultado" class="hidden" style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <div style="max-height: 400px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px;">
+                <table class="dash-table" style="width: 100%; border-spacing: 0;">
+                  <thead>
+                    <tr><th>Filial</th><th>Últ. Saída</th><th>Últ. Entrada</th><th>Qtd Saídas</th><th>Qtd Entradas</th><th>Saldo PBR</th><th>Saldo CHEP</th><th>Saldo CHAP</th></tr>
+                  </thead>
+                  <tbody id="saldos_tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL ENTREGAS PENDENTES -->
+      <div class="modal-overlay hidden" id="modalEntregasPendentes">
+        <div class="modal-shell modal-lg" style="max-width: 900px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Painel Gerencial</div><h2 class="modal-title">Entregas Pendentes</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalEntregasPendentes')">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="helper-note" style="margin-bottom: 16px;">
+              Mostra o saldo atualizado de paletes que saíram para entrega (por ordem de carga) e ainda não tiveram o retorno registrado no sistema.
+            </div>
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+               <button type="button" class="btn btn-primary" onclick="carregarEntregasPendentes()" style="width: 100%;">Atualizar Consulta</button>
+            </div>
+            <div id="entregas_pendentes_resultado" class="hidden" style="border-top: 1px solid var(--border-color); padding-top: 10px;">
+              <div style="max-height: 400px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px;">
+                <table class="dash-table" style="width: 100%; border-spacing: 0;">
+                  <thead>
+                    <tr><th>Data da Saída</th><th>Ordem de Carga</th><th>Motorista</th><th>PBR Pendente</th><th>CHEP Pendente</th><th>CHAP Pendente</th></tr>
+                  </thead>
+                  <tbody id="entregas_pendentes_tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL SALDOS POR INDUSTRIA -->
+      <div class="modal-overlay hidden" id="modalSaldosIndustrias">
+        <div class="modal-shell modal-lg" style="max-width: 900px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Painel Gerencial</div><h2 class="modal-title">Saldos nas Indústrias</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalSaldosIndustrias')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formSaldosIndustrias" onsubmit="event.preventDefault(); gerarRelatorioSaldosIndustrias();">
+              <div class="form-grid-2" style="margin-bottom: 15px;">
+                <div class="form-group"><label>Data Inicial (Opcional)</label><input type="date" id="saldos_ind_data_ini"></div>
+                <div class="form-group"><label>Data Final (Opcional)</label><input type="date" id="saldos_ind_data_fim"></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Calcular Saldos</button>
+            </form>
+
+            <div id="saldos_ind_resultado" class="hidden" style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <div style="max-height: 400px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px;">
+                <table class="dash-table" style="width: 100%; border-spacing: 0;">
+                  <thead>
+                    <tr><th>Indústria</th><th>Últ. Saída</th><th>Últ. Entrada</th><th>Qtd Saídas</th><th>Qtd Entradas</th><th>Saldo PBR</th><th>Saldo CHEP</th><th>Saldo CHAP</th></tr>
+                  </thead>
+                  <tbody id="saldos_ind_tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL SETTINGS (CONFIGURAÇÕES DO USUÁRIO) -->
+      <div class="modal-overlay hidden" id="modalSettings">
+        <div class="modal-shell modal-lg" style="max-width: 450px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Perfil</div><h2 class="modal-title">Minha Conta</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalSettings')">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="agente-status-card" style="margin-bottom: 24px; display: flex; align-items: center; gap: 14px; padding: 16px;">
+              <div class="agente-avatar-big" style="width: 56px; height: 56px; font-size: 26px; margin: 0;">👤</div>
+              <div>
+                <div class="agente-status-title" id="settingsUserName" style="font-size: 18px;">-</div>
+                <div class="agente-status-subtitle" id="settingsUserRole" style="font-size: 13px;">-</div>
+              </div>
+            </div>
+
+            <h4 style="margin: 0 0 12px; color: var(--text-strong);">Opções da Conta</h4>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="pro-action-card" style="padding: 16px;" tabindex="0" onclick="abrirModalTrocarSenha()">
+                <div class="pro-action-icon ctrl" style="width: 46px; height: 46px; font-size: 20px;">🔐</div>
+                <div class="pro-action-content">
+                  <h4 class="pro-action-title" style="font-size: 15px;">Alterar Senha</h4>
+                  <p class="pro-action-desc" style="font-size: 12px;">Atualize sua senha de acesso ao sistema.</p>
+                </div>
+              </div>
+              <div class="pro-action-card" style="padding: 16px;" tabindex="0" onclick="fecharModal('modalSettings'); abrirCentralNovidades();">
+                <div class="pro-action-icon delivery" style="width: 46px; height: 46px; font-size: 20px;">🔔</div>
+                <div class="pro-action-content">
+                  <h4 class="pro-action-title" style="font-size: 15px;">Central de Novidades</h4>
+                  <p class="pro-action-desc" style="font-size: 12px;">Veja as últimas atualizações do sistema.</p>
+                </div>
+              </div>
+              <div class="pro-action-card" style="padding: 16px; border-color: rgba(239, 68, 68, 0.2);" tabindex="0" onclick="fecharModal('modalSettings'); logout();">
+                <div class="pro-action-icon" style="width: 46px; height: 46px; font-size: 20px; background: rgba(239, 68, 68, 0.12); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.2);">🚪</div>
+                <div class="pro-action-content">
+                  <h4 class="pro-action-title" style="font-size: 15px; color: #dc2626;">Sair da Conta</h4>
+                  <p class="pro-action-desc" style="font-size: 12px;">Encerrar sua sessão de forma segura.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL PERFIL (TROCAR SENHA) -->
+      <div class="modal-overlay hidden" id="modalPerfil">
+        <div class="modal-shell modal-lg" style="max-width: 400px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Segurança</div><h2 class="modal-title">Alterar Senha</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalPerfil')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formPerfil" onsubmit="event.preventDefault(); salvarNovaSenha();">
+              <div class="form-group">
+                <label>Senha Atual</label>
+                <input type="password" id="prf_senha_atual" placeholder="Digite sua senha atual" required>
+              </div>
+              <div class="form-group">
+                <label>Nova Senha</label>
+                <input type="password" id="prf_senha_nova" placeholder="Mínimo 4 caracteres" required minlength="4">
+              </div>
+              <div class="modal-actions" style="margin-top: 20px;">
+                <button type="button" class="btn btn-light" onclick="fecharModal('modalPerfil')" style="width: 100%;">Cancelar</button>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Salvar Nova Senha</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL CENTRAL DE NOVIDADES -->
+      <div class="modal-overlay hidden" id="modalNovidades">
+        <div class="modal-shell modal-lg" style="max-width: 600px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Comunicação</div><h2 class="modal-title">Central de Novidades</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalNovidades')">×</button>
+          </div>
+          <div class="modal-body">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+              <p style="margin: 0; color: var(--muted); font-size: 14px;">Fique por dentro das atualizações e avisos do sistema.</p>
+              <button type="button" class="btn btn-primary hidden" id="btnNovaNotificacao" onclick="abrirModalNovaNotificacao()" style="padding: 8px 12px; font-size: 12px;">+ Criar Aviso</button>
+            </div>
+            <div id="listaNovidades" style="display: flex; flex-direction: column; gap: 12px; max-height: 50vh; overflow-y: auto; padding-right: 4px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL NOVA NOTIFICAÇÃO (MENSAGEM) -->
+      <div class="modal-overlay hidden" id="modalNovaNotificacao">
+        <div class="modal-shell modal-lg" style="max-width: 500px;">
+          <div class="modal-header">
+            <div><div class="modal-kicker">Gerência</div><h2 class="modal-title">Publicar Novo Aviso</h2></div>
+            <button class="modal-close" onclick="fecharModal('modalNovaNotificacao')">×</button>
+          </div>
+          <div class="modal-body">
+            <form id="formNovaNotificacao" onsubmit="event.preventDefault(); salvarNotificacao();">
+              <div class="form-group"><label>Título da Mensagem</label><input type="text" id="not_titulo" placeholder="Ex: Nova atualização do sistema" required></div>
+              <div class="form-group"><label>Mensagem Detalhada</label><textarea id="not_mensagem" rows="4" placeholder="Escreva os detalhes da notificação..." required></textarea></div>
+              <div class="modal-actions" style="margin-top: 20px;"><button type="button" class="btn btn-light" onclick="fecharModal('modalNovaNotificacao')">Cancelar</button><button type="submit" class="btn btn-primary">Enviar para todos</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+    <div id="confirmRoot"></div>
+    <div id="novidadesRoot"></div>
+
+    <div id="globalLoader" class="global-loader hidden" aria-hidden="true">
+      <div class="loader-card">
+        <div class="loader-spinner"></div>
+        <div>Processando...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="frontend.js"></script>
+</body>
+</html>

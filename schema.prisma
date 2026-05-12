@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Usuario {
+  usuario   String  @id
+  senha     String
+  cargo     String
+  bloqueado Boolean @default(false)
+  permissoes String @default("[]")
+  ultima_leitura DateTime?
+}
+
+model Motorista {
+  id            Int     @id @default(autoincrement())
+  nome          String  @unique
+  cpf           String  @unique
+  placa         String
+  placa_reboque String?
+  tipo_veiculo  String
+  transportador String
+}
+
+model Industria {
+  id     Int    @id @default(autoincrement())
+  nome   String @unique
+  cnpj   String @unique
+  cidade String
+  estado String
+}
+
+model Fiscal {
+  id    Int     @id @default(autoincrement())
+  nome  String  @unique
+  ativo Boolean @default(true)
+}
+
+model Estoque {
+  id       Int @id @default(1)
+  pbr      Int @default(0)
+  chep     Int @default(0)
+  chapatex Int @default(0)
+}
+
+model Movimentacao {
+  id           Int      @id @default(autoincrement())
+  data_hora    DateTime @default(now())
+  tipo         String   // ENTREGA, TRANSFERENCIA, INDUSTRIA
+  movimento    String   // ENTRADA, SAIDA
+  motorista    String?
+  industria    String?
+  filial       String?
+  referencia   String?  // nota ou ordem
+  pbr          Int      @default(0)
+  chep         Int      @default(0)
+  chapatex     Int      @default(0)
+  observacao   String?
+  usuario      String
+}
+
+model ValePalete {
+  id              Int       @id @default(autoincrement())
+  codigo_rastreio String    @unique
+  lote_id         String
+  fiscal          String
+  data_hora       DateTime  @default(now())
+  motorista       String?
+  data_hora_vale  DateTime?
+  pbr             Int?
+  chep            Int?
+  chapatex        Int?
+  usuario         String
+  arquivo_nome    String
+}
+
+model Configuracao {
+  chave String @id
+  valor String
+}
+
+model Notificacao {
+  id        Int      @id @default(autoincrement())
+  titulo    String
+  mensagem  String
+  autor     String
+  data_hora DateTime @default(now())
+}
