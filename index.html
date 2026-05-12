@@ -501,7 +501,7 @@
                   <label>Nome Completo</label>
                   <input type="text" id="mot_nome" placeholder="Ex: João da Silva" required>
                 </div>
-                <div class="form-group"><label>CPF</label><input type="text" id="mot_cpf" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>CPF</label><input type="text" id="mot_cpf" placeholder="000.000.000-00" oninput="formatarCPF(this)" required></div>
                 <div class="form-group"><label>Transportadora</label><input type="text" id="mot_transp" placeholder="Nome da empresa" required></div>
                 <div class="form-group">
                   <label>Tipo de Veículo</label>
@@ -513,8 +513,8 @@
                     <option value="VUC">VUC</option>
                   </select>
                 </div>
-                <div class="form-group"><label>Placa (Cavalo)</label><input type="text" id="mot_placa" placeholder="ABC1234" required></div>
-                <div class="form-group"><label>Placa (Reboque)</label><input type="text" id="mot_reboque" placeholder="Apenas se Carreta"></div>
+                <div class="form-group"><label>Placa (Cavalo)</label><input type="text" id="mot_placa" placeholder="ABC1234" oninput="formatarPlaca(this)" required></div>
+                <div class="form-group"><label>Placa (Reboque)</label><input type="text" id="mot_reboque" placeholder="Apenas se Carreta" oninput="formatarPlaca(this)"></div>
               </div>
               <div class="modal-actions">
                 <button type="button" class="btn btn-light" onclick="fecharModal('modalMotorista')">Cancelar</button>
@@ -540,11 +540,11 @@
               <div class="form-grid-2">
                 <div class="form-group form-col-2">
                   <label>Nome da Indústria</label>
-                  <input type="text" id="ind_nome" placeholder="Ex: Ambev" required>
+                  <input type="text" id="ind_nome" placeholder="Ex: Indústria ABC" required>
                 </div>
-                <div class="form-group"><label>CNPJ</label><input type="text" id="ind_cnpj" placeholder="Apenas números" required></div>
+                <div class="form-group"><label>CNPJ</label><input type="text" id="ind_cnpj" placeholder="00.000.000/0001-00" oninput="formatarCNPJ(this)" required></div>
                 <div class="form-group"><label>Cidade</label><input type="text" id="ind_cidade" placeholder="Nome da cidade" required></div>
-                <div class="form-group"><label>Estado (UF)</label><input type="text" id="ind_estado" placeholder="Ex: SP" maxlength="2" required></div>
+                <div class="form-group"><label>Estado (UF)</label><input type="text" id="ind_estado" placeholder="Ex: SP" maxlength="2" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z]/g, '');" required></div>
               </div>
               <div class="modal-actions">
                 <button type="button" class="btn btn-light" onclick="fecharModal('modalIndustria')">Cancelar</button>

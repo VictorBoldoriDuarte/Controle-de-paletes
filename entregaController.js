@@ -45,8 +45,8 @@ function gerarTermoHtml(dados, numeroTermo, precos) {
     <div class="via">
       <div class="header-premium">
         <div class="empresa-central">
-          <div class="empresa-nome">ATACADÃO S.A. – FILIAL 02 – CAMPO GRANDE/MS</div>
-          <div class="empresa-info">CNPJ: 75.315.333/0002-70 | Av. Cônsul Assaf Trad, 3671</div>
+          <div class="empresa-nome">EMPRESA LOGÍSTICA FICTÍCIA S.A.</div>
+          <div class="empresa-info">CNPJ: 00.000.000/0001-00 | Av. Principal, 1000 - Centro</div>
           <div class="empresa-info">TERMO DE RESPONSABILIDADE DE PALETES</div>
         </div>
         <div class="meta-area">

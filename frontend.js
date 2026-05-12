@@ -46,6 +46,33 @@ window.escapeHTML = function(str) {
   }[tag]));
 };
 
+// --- MÁSCARAS DE INPUT ---
+window.formatarCPF = function(input) {
+  let v = input.value.replace(/\D/g, ''); // Remove tudo o que não é dígito
+  if (v.length > 11) v = v.substring(0, 11);
+  if (v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+  else if (v.length > 6) v = v.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+  else if (v.length > 3) v = v.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+  input.value = v;
+};
+
+window.formatarCNPJ = function(input) {
+  let v = input.value.replace(/\D/g, ''); // Remove tudo o que não é dígito
+  if (v.length > 14) v = v.substring(0, 14);
+  if (v.length > 12) v = v.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{1,2})/, '$1.$2.$3/$4-$5');
+  else if (v.length > 8) v = v.replace(/(\d{2})(\d{3})(\d{3})(\d{1,4})/, '$1.$2.$3/$4');
+  else if (v.length > 5) v = v.replace(/(\d{2})(\d{3})(\d{1,3})/, '$1.$2.$3');
+  else if (v.length > 2) v = v.replace(/(\d{2})(\d{1,3})/, '$1.$2');
+  input.value = v;
+};
+
+window.formatarPlaca = function(input) {
+  // Transforma em maiúsculo e remove tudo que não for letra ou número
+  let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.length > 7) v = v.substring(0, 7);
+  input.value = v;
+};
+
 // --- UTILITÁRIOS (Toast e Loader) ---
 window.toggleLoader = function(show) {
   const loader = document.getElementById('globalLoader');
